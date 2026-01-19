@@ -1,0 +1,7 @@
+/*
+ * Copyright (c) 2025 Bogdan Petrica
+ * SPDX-License-Identifier: Apache-2.0
+ */
+&mx25r64 {
+    sck-frequency = <80000000>;
+};
