@@ -287,6 +287,8 @@ Note that using only one page for the journal area is not effective as complete 
 
 The journal area uses 16b entries, to keep the required size small and improve wear performance, however it imposes a maximum of 16b flash memory write size.
 
+The `record_append()` error reporting is suboptimal; caller can't distinguish between a record area entry appending failure(serious condition) and a journal area entry appending failure(not a serious as data is stored safely, only the recovery performance is impacted).
+
 # Possible further improvements
 
 ## Limited API `record_read()`
@@ -325,6 +327,34 @@ last - head >= last_seq - head_seq
 ```
 
 However, to implement it needs to: recompute the CRC when going to the next slot in case of failure during append(can be optimized, consider sequence as the last element in the entry and use CRC updates) and __accept duplicates at a higher level__.
+
+## Recovery runtime performance improvement opportunity
+
+The recovery algorithm runtime performance is dependent on the initial search window(see [recovery algorithm](#recovery-algorithm)), the smaller the unexplored region the faster the better the runtime performance.
+
+There are cases when search window can be significant while the journal hint is only slightly stale, consider the expected scenario(accurate journal hint), with tail wrapping around head:
+
+```
+    tail = hint.tail < head = hint.head
+```
+
+With this setup the unexplored region [hint.tail, hint.head[, needs to be examined and if the record area utilization is near maximum capacity the region is really small.
+
+A minute stale journal hint would lead to the following, situation:
+
+```
+    hint.tail < tail < head = hint.head
+```
+
+Still, the unexplored region is small and the record area most recent head and tail are found fast.
+
+Now consider this scenario, with journal hint being properly stale:
+
+```
+    hint.tail < hint.head < tail < head
+```
+
+The unexplored region is [hint.head, hint.tail[; this is because the sequence number at the hint.head is more recent than hint.tail (due to new elements being appended). The unexplored region size is almost size of the record area, even tough the algorithm benefits from doing binary slices, it's still poorly initialized.
 
 # Testing
 
