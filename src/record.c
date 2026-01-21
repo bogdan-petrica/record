@@ -1222,7 +1222,8 @@ Performs backward linear search in the interval [j, [k
 and stops when on the first valid entry encountered,
 *out, with sequence number *out_seq.
 
-Note the reversal of the algorithms.
+Note the reversal of the function (k and j instead of j and
+k).
 */
 static int record_find_valid_bkw(struct entry_area* area, size_t k, size_t j, void* dst, size_t* out, size_t* out_seq)
 {
